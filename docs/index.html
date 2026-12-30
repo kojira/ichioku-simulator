@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>全員に1億円配ったら</title>
-<meta name="description" content="日本国民全員に1億円配ったら、物価や円はどうなるか。条件を動かして20年分を試せる簡易シミュレーター。">
+<title>全員に1億円配ったら、3年後</title>
+<meta name="description" content="日本国民全員に1億円配ったら、物価や円はどうなるか。3年後までを1か月ごとに計算するシミュレーター。">
 <meta property="og:title" content="全員に1億円配ったら">
-<meta property="og:description" content="配った1億円は何年後にいくらの値打ちになるか。条件を動かして試せます。">
+<meta property="og:description" content="配った1億円は3年後にいくらの値打ちになるか。条件を動かして試せます。">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect y='7' width='32' height='18' fill='%23285c4d'/><circle cx='16' cy='16' r='6' fill='%23e4ece8'/></svg>">
 <style>
 :root{--bg:#e4ece8;--ink:#15302a;--sub:#48625b;--green:#285c4d;--line:#a9bdb5;--red:#c0321f;--paper:#f6faf8}
@@ -43,6 +43,12 @@ dt{font-size:14px;color:var(--sub)}
 dd{margin:0;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.4}
 svg{width:100%;height:auto;display:block;overflow:visible}
 svg text{font-size:13px;fill:var(--sub)}
+.rng{font-weight:700;margin:-8px 0 16px}
+.scroll{overflow-x:auto}
+.bar{display:block;height:12px;background:var(--line);position:relative;min-width:120px}
+.bar i{position:absolute;top:0;bottom:0;background:var(--green)}
+#sens td{white-space:nowrap;padding-right:14px}
+#sens td:last-child{padding-right:0}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:44px;margin-bottom:48px}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th,td{padding:8px 0;border-bottom:1px solid var(--line);text-align:right;font-weight:400}
@@ -53,13 +59,13 @@ td:last-child{font-weight:700}
 .note li{margin-bottom:6px}
 .note ul{padding-left:1.3em;max-width:44em}
 a{color:var(--green)}
-@media(max-width:800px){svg text{font-size:20px}.sim,.two{grid-template-columns:1fr;gap:28px}.out{order:-1}.nums{grid-template-columns:1fr 1fr}.bills{gap:3px}}
+@media(max-width:800px){svg text{font-size:20px}.sim,.two{grid-template-columns:1fr;gap:28px}.out{order:-1;min-width:0}.nums{grid-template-columns:1fr 1fr}.bills{gap:3px}}
 </style>
 </head>
 <body>
 <main>
-<h1>全員に1億円配ったら</h1>
-<p class="lead">日本人およそ1億1852万人に現金を配り、その後の20年を計算します。予測ではなく、仮定を置いた簡単なモデルです。</p>
+<h1>全員に1億円配ったら、3年後</h1>
+<p class="lead">日本人およそ1億1852万人に現金を配り、3年後までの物価、給料、円、金利を1か月ごとに計算します。前例のない規模なので、予測ではなく仮定つきの試算です。</p>
 
 <div class="sim">
 <form id="f">
@@ -79,51 +85,75 @@ a{color:var(--green)}
 <fieldset><label class="lab" for="quit"><span>仕事を辞める人</span><output id="qo"></output></label>
 <input type="range" id="quit" min="0" max="50" value="10">
 <p class="hint">もらったお金の値打ちが減ると、仕事に戻ると仮定。</p></fieldset>
+<fieldset><legend>日銀の動き</legend><div class="opts one">
+<label><input type="radio" name="boj" value="hold"><span>利上げしない</span></label>
+<label><input type="radio" name="boj" value="hike" checked><span>利上げする（上限20%）</span></label>
+<label><input type="radio" name="boj" value="hard"><span>物価を追って上げ続ける</span></label></div>
+<p class="hint">利上げは買い物と円安を抑えますが、増えた預金に付く利息でお金も増えます。</p></fieldset>
 </form>
 
 <section class="out" aria-label="結果">
 <p class="big" id="big"></p>
+<p class="rng" id="rng"></p>
 <div class="bills" id="bills" role="img"></div>
 <p class="hint">100枚で配った額の全部。色が残っている分が、いまの物価に直した値打ちです。</p>
-<div class="time"><button type="button" id="play">再生</button><input type="range" id="year" min="0" max="240" value="36" aria-label="配ってからの時間"><span id="yl"></span></div>
+<div class="time"><button type="button" id="play">再生</button><input type="range" id="year" min="0" max="36" value="36" aria-label="配ってからの時間"><span id="yl"></span></div>
 <dl class="nums">
 <div><dt>物価</dt><dd id="np"></dd></div><div><dt>1ドル</dt><dd id="nf"></dd></div>
-<div><dt>国の生産量</dt><dd id="ng"></dd></div><div><dt id="nxl"></dt><dd id="nx"></dd></div></dl>
+<div><dt>給料で買える量</dt><dd id="nw"></dd></div><div><dt>政策金利</dt><dd id="nr"></dd></div>
+<div><dt>1年前からの値上がり</dt><dd id="ny"></dd></div><div><dt>国の生産量</dt><dd id="ng"></dd></div>
+<div><dt>買いたくても買えない分</dt><dd id="nu"></dd></div><div><dt id="nxl"></dt><dd id="nx"></dd></div></dl>
 <h2>物価は何倍になるか</h2>
-<svg id="chart" viewBox="0 0 640 230" role="img" aria-label="物価の推移グラフ"></svg>
+<svg id="chart" viewBox="0 0 640 230" role="img" aria-label="物価の推移と幅のグラフ"></svg>
+<p class="hint">線が標準の計算。薄い帯は、仮の値を同時に揺らした400通りのうち、中央の8割が入る範囲です。</p>
 </section>
 </div>
 
 <div class="two">
-<section><h2>買い物の値段</h2><table><thead><tr><th>品物（いまの値段は例）</th><th>いま</th><th class="yh"></th></tr></thead><tbody id="shop"></tbody></table></section>
-<section><h2>もともとの貯金と借金</h2><table><thead><tr><th>配る前からあったもの</th><th>額面</th><th>実質の重み</th></tr></thead><tbody id="bal"></tbody></table>
-<p class="hint" style="margin-top:10px">物価が上がると、貯金は目減りし、金利が固定の借金は軽くなります。利息と返済は計算に入れていません。</p></section>
+<section><h2>品目ごとの値段</h2><table><thead><tr><th>品物（いまの値段は例）</th><th>いま</th><th class="yh"></th></tr></thead><tbody id="shop"></tbody></table>
+<p class="hint" style="margin-top:10px">燃料や輸入品は円安で早く上がり、家賃や公共料金は遅れて上がります。</p></section>
+<section><h2>もともとの給料、貯金、借金</h2><table><thead><tr><th>いまの額</th><th>額面</th><th>実質の重み</th></tr></thead><tbody id="bal"></tbody></table>
+<p class="hint" style="margin-top:10px">実質の重みは、いまの物価に直した額。貯金とローンの利息、返済は計算に入れていません。</p></section>
 </div>
+
+<section style="margin-bottom:48px"><h2>3年後の物価を左右する仮定</h2>
+<div class="scroll"><table><thead><tr><th>1つだけ変えると</th><th>変える幅</th><th style="width:34%"></th><th>3年後の物価</th></tr></thead><tbody id="sens"></tbody></table></div></section>
 
 <section class="note">
 <h2>計算のしくみ</h2>
-<p>お金が何倍に増えても、ラーメンを作る人や家の数はすぐには増えません。使われたお金のうち、生産を増やして応えられるのは2%までとし、残りは値上がりになると仮定しています。</p>
+<p>お金が何倍に増えても、ラーメンを作る人や家の数はすぐには増えません。使われたお金のうち、生産を増やして応えられるのは2%までとし、残りは品不足と値上がりになると仮定しています。</p>
 <ul>
-<li>世の中のお金の量と経済規模の比率が、長い目で見ると元に戻ると仮定。物価が上がるほど、人はお金を早く使います。</li>
-<li>円は物価と同じ割合で安くなり、値上がりが急なときはさらに最大5割安くなると仮定。</li>
-<li>国債は政府の負債で、持つ側には資産。税金で集めて返すと、世の中のお金もそのぶん減ります。</li>
-<li>国債は年3%の利息も借り足す設定。税金は30年で回収する設定で、1年の上限は経済規模の4割。</li>
-<li>日銀の利上げ、価格統制、外国の反応、銀行や年金の混乱、株や土地の値動きは入れていません。現実はもっと荒れる可能性があります。</li>
+<li>消費を6つに分け、輸入品の値段、人件費、品不足の強さから、それぞれの値段を計算して合計します。</li>
+<li>給料は物価と人手不足を追いかけて、遅れて上がります。</li>
+<li>円は、増えたお金の量を見て、物価より先に安くなります。</li>
+<li>値上がりが続くと、人はお金を早く使い、値札の変更も賃上げも早くなります。</li>
+<li>国債は政府の負債で、持つ側には資産。税金で集めて返すと、世の中のお金もそのぶん減ります。税金は30年で回収する設定です。</li>
+<li>結果は「配らなかった場合」との比較で、ふだんの物価上昇は含みません。</li>
+<li>価格統制、預金の引き出し制限、外国の反応、銀行や年金の混乱、株や土地の値動きは入れていません。帯の外に出ることも十分ありえます。</li>
 </ul>
+<h2 style="margin-top:28px">実例と比べる</h2>
+<p>近い時期に物価が急上昇したトルコでは、2021年から2024年の3年で、お金の量が3.73倍、物価が4.20倍、1ドルの値段が3.71倍になりました（いずれも年の値、<a href="https://data.worldbank.org/country/turkiye">世界銀行</a>）。お金と物価と為替が、近い倍率で動いた例です。ただし、お金が一度に増えた今回の想定とは条件が違い、このモデルの正しさを証明するものではありません。</p>
 <h2 style="margin-top:28px">使った数字</h2>
 <ul>
 <li>日本人人口 1億1851万7千人：<a href="https://www.stat.go.jp/data/jinsui/new.html">総務省 人口推計</a>（2026年12月公表）</li>
 <li>名目GDP 663.8兆円：<a href="https://data.worldbank.org/indicator/NY.GDP.MKTP.CN?locations=JP">世界銀行</a>（2025年）</li>
 <li>お金の量（M2）1295.3兆円：<a href="https://www.boj.or.jp/statistics/money/ms/ms2611.pdf">日本銀行 マネーストック速報</a>（2026年11月）</li>
 <li>1ドル 162.7円：<a href="https://www.exchangerate-api.com">ExchangeRate-API</a>（2026年12月30日）</li>
+<li>政策金利 1.5%：<a href="https://www.boj.or.jp/mopo/mpmdeci/mpr_2026/k261218b.pdf">日本銀行</a>（2026年12月）</li>
+<li>品目の比重：<a href="https://www.stat.go.jp/data/cpi/sokuhou/tsuki/index-z.html">総務省 消費者物価指数</a>（2025年基準）。食料27.5%、エネルギー7.5%、家賃18.6%（持ち家を家賃に換算した分を含む）など。このページ用に6つへ組み替えました。</li>
 </ul>
-<p>使う割合、辞める割合、利息、値上がりの速さは、統計ではなくこのページで置いた仮の値です。</p>
+<h2 style="margin-top:28px">仮の値と、参考にした研究</h2>
+<ul>
+<li>お金を使う割合：ノルウェーの宝くじ当選者の研究では、支出は当選した年に最も増え、5年以内に元へ戻りました（<a href="https://www.aeaweb.org/articles?id=10.1257/mac.20190211">Fagerengほか</a>）。初期値の10%はこの研究の数字ではなく、全員が一度に使おうとしても品物が足りないと考えて置いた値です。</li>
+<li>仕事を辞める割合：スウェーデンの宝くじの研究では、当選で働いて得る収入は減ったものの、減り方は控えめでした（<a href="https://www.nber.org/papers/w21762">Cesariniほか</a>）。初期値の10%は、これを参考に置いた値です。</li>
+</ul>
+<p>ほかに、値札が変わる速さ、給料の追いつき方、円安の先回り、費用に占める輸入品と人件費の割合も、統計ではなくこのページで置いた仮の値です。</p>
 <p class="hint">作：のすたろう　<a href="https://github.com/kojira/ichioku-simulator">ソースコード</a></p>
 </section>
 </main>
-<script src="model.js"></script>
+<script src="model.js?v=3y"></script>
 <script>
-const $ = id => document.getElementById(id), { BASE, simulate } = Model;
+const $ = id => document.getElementById(id), { BASE, SECTORS, simulate, range, sensitivity } = Model;
 const nf = (n, d = 0) => n.toLocaleString('ja-JP', { maximumFractionDigits: d, minimumFractionDigits: d });
 const man = m => { // 万円を読みやすく
   if (m >= 9999.5) { const o = m / 10000; return nf(o, Math.abs(o - Math.round(o)) < .005 ? 0 : 2) + '億円'; }
@@ -131,26 +161,34 @@ const man = m => { // 万円を読みやすく
 const yen = y => y >= 10000 ? man(y / 10000) : nf(Math.round(y)) + '円';
 const cho = c => c >= 10000 ? nf(c / 10000, 2) + '京円' : nf(c) + '兆円';
 const times = p => nf(p, p < 1.1 ? 3 : p < 10 ? 2 : 1) + '倍';
-const when = m => m === 0 ? '配った直後' : (m >= 12 ? Math.floor(m / 12) + '年' : '') + (m % 12 ? m % 12 + 'か月' : '') + '後';
-const SHOP = [['おにぎり', 180], ['ラーメン', 1000], ['お米5kg', 4000], ['家賃1か月', 70000], ['軽自動車', 1800000]];
-const BAL = [['貯金', 100], ['貯金', 1000], ['住宅ローン', 3000]];
+const when = m => m === 0 ? '配った直後' : (m % 12 ? m + 'か月' : m / 12 + '年') + '後';
+const SHOP = [['おにぎり', 180, 'food'], ['ラーメン', 1000, 'food'], ['電気代1か月', 10000, 'energy'], ['軽自動車', 1800000, 'goods'], ['旅館1泊', 15000, 'service'], ['家賃1か月', 70000, 'rent'], ['電車の初乗り', 180, 'public']];
+const BAL = [['貯金', 100], ['貯金', 1000], ['住宅ローン（固定）', 3000]];
 $('bills').innerHTML = '<i></i>'.repeat(100);
 let sim, timer;
 function calc() {
   const d = new FormData($('f'));
-  const p = { man: +d.get('man'), fund: d.get('fund'), spend: $('spend').value / 100, quit: $('quit').value / 100 };
-  sim = { ...simulate(p), p };
+  const p = { man: +d.get('man'), fund: d.get('fund'), spend: $('spend').value / 100, quit: $('quit').value / 100, boj: d.get('boj') };
+  sim = { ...simulate(p), p, band: range(p) };
   $('so').textContent = $('spend').value + '%'; $('qo').textContent = $('quit').value + '%';
   $('total').textContent = `合計 ${cho(sim.total)}。日本のGDPの${nf(sim.total / BASE.gdp, sim.total < BASE.gdp * 10 ? 2 : 0)}年分。`;
   $('fundnote').textContent = { print: '返さなくていい代わりに、増えたお金はずっと残ります。',
     bond: '銀行が買うと預金が増えるので、刷るのと似た結果に。政府の負債が増えますが、持つ側から見れば民間の資産です。',
     tax: '配ったお金を、毎年少しずつ全員から取り戻します。' }[p.fund];
+  const sens = sensitivity(p), hi = Math.max(1.001, ...sens.flatMap(x => [x.low, x.high])), pct = v => Math.max(0, (v - 1) / (hi - 1) * 100);
+  $('sens').innerHTML = sens.map(x => { const [a, b] = [x.low, x.high].sort((i, j) => i - j);
+    return `<tr><td>${x.name}</td><td>${x.a}〜${x.b}倍</td><td><span class="bar"><i style="left:${pct(a)}%;width:${Math.max(1, pct(b) - pct(a))}%"></i></span></td><td>${times(a)}〜${times(b)}</td></tr>`; }).join('');
   draw();
 }
 function draw() {
   const m = +$('year').value, r = sim.rows[m], { p } = sim, share = Math.min(1, 1 / r.price);
   $('yl').textContent = when(m); $('year').setAttribute('aria-valuetext', when(m));
   $('big').innerHTML = `${when(m)}、配った${man(p.man)}で買えるのは<br>いまの<b>${man(r.real)}</b>分。`;
+  const bd = sim.band[m];
+  $('rng').textContent = m ? `仮の値を揺らすと ${man(bd.real[0])}〜${man(bd.real[1])}分。物価は${times(bd.price[0])}〜${times(bd.price[1])}、1ドルは${nf(bd.fx[0])}〜${nf(bd.fx[1])}円。` : 'まだ値段は動いていません。';
+  const sg = v => (v >= 0 ? '+' : '−') + nf(Math.abs(v) * 100, 1) + '%';
+  $('nw').textContent = sg(r.realWage - 1); $('nr').textContent = nf(r.rate * 100, 1) + '%';
+  $('ny').textContent = m >= 12 ? sg(r.yoy) : '1年後から'; $('nu').textContent = nf(r.unmet * 100, 1) + '%';
   [...$('bills').children].forEach((e, i) => e.style.setProperty('--f', Math.max(0, Math.min(1, share * 100 - i)) * 100 + '%'));
   $('bills').setAttribute('aria-label', `値打ちは配った額の${nf(share * 100, 1)}%`);
   $('np').textContent = times(r.price); $('nf').textContent = nf(r.fx) + '円';
@@ -158,13 +196,15 @@ function draw() {
   const x = p.fund === 'tax' ? ['1人が払った税金', man(r.taxed)] : p.fund === 'bond' ? ['増えた政府の負債（＝民間の資産）', cho(r.debt)] : ['世の中のお金', nf(r.money / BASE.m2, 2) + '倍'];
   $('nxl').textContent = x[0]; $('nx').textContent = x[1];
   document.querySelectorAll('.yh').forEach(e => e.textContent = when(m));
-  $('shop').innerHTML = SHOP.map(([n, y]) => `<tr><td>${n}</td><td>${yen(y)}</td><td>${yen(y * r.price)}</td></tr>`).join('');
-  $('bal').innerHTML = BAL.map(([n, y]) => `<tr><td>${n}</td><td>${man(y)}</td><td>${man(y / r.price)}</td></tr>`).join('');
-  const top = Math.max(...sim.rows.map(r => r.price)), span = Math.max(top - 1, .01) * 1.12;
-  const X = m => 58 + m / 240 * 570, Y = v => 200 - (v - 1) / span * 185;
+  $('shop').innerHTML = SHOP.map(([n, y, id]) => `<tr><td>${n}</td><td>${yen(y)}</td><td>${yen(y * r.sectors[SECTORS.findIndex(x => x.id === id)])}</td></tr>`).join('');
+  $('bal').innerHTML = `<tr><td>月給30万円</td><td>${man(30 * r.wage)}</td><td>${man(30 * r.realWage)}</td></tr>` + BAL.map(([n, y]) => `<tr><td>${n}</td><td>${man(y)}</td><td>${man(y / r.price)}</td></tr>`).join('');
+  const top = Math.max(...sim.rows.map(r => r.price), ...sim.band.map(b => b.price[1])), span = Math.max(top - 1, .01) * 1.12;
+  const X = m => 58 + m / 36 * 570, Y = v => 200 - (v - 1) / span * 185;
   let g = '';
   for (let i = 0; i <= 3; i++) { const v = 1 + span * i / 3; g += `<line x1="58" x2="628" y1="${Y(v)}" y2="${Y(v)}" stroke="#a9bdb5"/><text x="50" y="${Y(v) + 5}" text-anchor="end">${nf(v, span < .3 ? 3 : 1)}</text>`; }
-  for (const y of [0, 5, 10, 15, 20]) g += `<text x="${X(y * 12)}" y="223" text-anchor="middle">${y}年</text>`;
+  for (const y of [0, 1, 2, 3]) g += `<text x="${X(y * 12)}" y="223" text-anchor="middle">${y}年</text>`;
+  const pt = (v, i) => X(i).toFixed(1) + ',' + Y(v).toFixed(1);
+  g += `<polygon fill="#285c4d" opacity=".2" points="${[...sim.band.map((b, i) => pt(b.price[1], i)), ...sim.band.map((b, i) => pt(b.price[0], i)).reverse()].join(' ')}"/>`;
   g += `<polyline fill="none" stroke="#285c4d" stroke-width="4" stroke-linejoin="round" points="${sim.rows.map((r, i) => X(i).toFixed(1) + ',' + Y(r.price).toFixed(1)).join(' ')}"/>`;
   g += `<line x1="${X(m)}" x2="${X(m)}" y1="15" y2="200" stroke="#c0321f" stroke-width="1.5"/><circle cx="${X(m)}" cy="${Y(r.price)}" r="7" fill="#c0321f"/>`;
   $('chart').innerHTML = g;
@@ -172,9 +212,9 @@ function draw() {
 function stop() { clearInterval(timer); timer = 0; $('play').textContent = '再生'; }
 $('play').onclick = () => {
   if (timer) return stop();
-  if (+$('year').value >= 240) $('year').value = 0;
+  if (+$('year').value >= 36) $('year').value = 0;
   $('play').textContent = '止める';
-  timer = setInterval(() => { $('year').value = +$('year').value + 1; draw(); if (+$('year').value >= 240) stop(); }, 60);
+  timer = setInterval(() => { $('year').value = +$('year').value + 1; draw(); if (+$('year').value >= 36) stop(); }, 220);
 };
 $('year').oninput = () => { stop(); draw(); };
 $('f').oninput = calc; $('f').onsubmit = e => e.preventDefault();
